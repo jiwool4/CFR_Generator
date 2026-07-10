@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>CFR Generator | Sprint 1.14 Master</title>
+<style>
+    /* 1. ROOT & CORE THEME */
+    :root { 
+        --primary: #2c3e50; 
+        --secondary: #27ae60; 
+        --accent: #3498db; 
+        --bg: #f4f7f6; 
+    }
+
+    body { 
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+        background: var(--bg); 
+        color: var(--primary); 
+        padding: 20px; 
+        line-height: 1.6; 
+    }
+
+    .box { 
+        max-width: 1400px; 
+        margin: 20px auto; 
+        background: white; 
+        padding: 40px; 
+        border-radius: 10px; 
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08); 
+    }
+
+    /* 2. TYPOGRAPHY & HEADERS */
+    h2 { border-bottom: 3px solid var(--secondary); padding-bottom: 10px; margin-top: 0; color: var(--primary); }
+    h3 { color: var(--accent); border-left: 4px solid var(--accent); padding-left: 10px; margin-top: 30px; }
+    
+    .instruction-text {
+        font-size: 0.85rem;
+        color: #666;
+        margin-bottom: 15px;
+        font-style: italic;
+    }
+
+    /* 3. NAVIGATION & TABS */
+    .nav { margin-bottom: 30px; display: flex; border-bottom: 1px solid #ddd; overflow-x: auto; scrollbar-width: thin; }
+    .tab-btn { padding: 12px 20px; cursor: pointer; border: none; background: none; font-weight: bold; color: #777; transition: 0.2s; white-space: nowrap; }
+    .tab-btn.active { color: var(--secondary); border-bottom: 3px solid var(--secondary); }
+    
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* 4. FORM COMPONENTS */
+    .intro-box { background: #f9f9f9; border-left: 5px solid var(--accent); padding: 20px; margin-bottom: 20px; font-size: 0.95rem; text-align: justify; }
+    .system-section { margin-bottom: 30px; border: 1px solid #e1e1e1; border-radius: 8px; overflow: hidden; }
+    .system-header { background: var(--primary); color: white; padding: 10px 15px; font-weight: bold; font-size: 0.9rem; text-transform: uppercase; }
+    
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; padding: 20px; }
+    .full-width { grid-column: 1 / -1; }
+    .field { display: flex; flex-direction: column; }
+    label { font-weight: bold; margin-bottom: 6px; font-size: 0.85rem; color: #555; text-transform: uppercase; }
+    
+    input, select, textarea { padding: 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 0.9rem; font-family: inherit; width: 100%; box-sizing: border-box; }
+    textarea { resize: vertical; min-height: 80px; }
+
+    /* Checkbox Specifics */
+    .checkbox-group {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 10px;
+        padding: 15px;
+        background: #f9f9f9;
+        border-radius: 5px;
+        border: 1px solid #ddd;
+    }
+    .checkbox-item { display: flex; align-items: center; font-size: 0.85rem; cursor: pointer; }
+    .checkbox-item input { width: auto; margin-right: 8px; }
+
+    /* Disabled State for 'Other' fields */
+    input:disabled, textarea:disabled {
+        background-color: #f1f1f1 !important;
+        border-color: #eee !important;
+        cursor: not-allowed;
+        color: #999;
+    }
+
+    /* 5. TABLES (ON-SCREEN) */
+    .table-container { overflow-x: auto; margin: 20px; border: 1px solid #ddd; border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; min-width: 1000px; background: white; }
+    th { background: #f2f2f2; border: 1px solid #ddd; padding: 12px; text-align: left; }
+    td { border: 1px solid #ddd; padding: 8px; vertical-align: top; }
+    
+    .table-input { border: 1px solid #eee; padding: 8px; border-radius: 3px; background: #fff; }
+
+    #vendorTable input { border: none; background: transparent; padding: 5px; }
+    #vendorTable input:focus { outline: 1px solid #007bff; background: #fff; }
+
+    /* 6. BUTTONS & FOOTER */
+    .add-row-btn { margin: 0 0 20px 20px; background: var(--accent); color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid #eee; display: flex; justify-content: space-between; }
+    .btn { padding: 12px 25px; cursor: pointer; border-radius: 5px; font-weight: bold; border: none; }
+    .btn-back { background: #e0e0e0; }
+    .btn-next { background: var(--secondary); color: white; }
+
+    /* 7. REPORT VIEW (ON-SCREEN BEFORE PRINTING) */
+    .report-field { margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+    .report-label { font-weight: bold; font-size: 0.8rem; color: #777; text-transform: uppercase; }
+    .report-val { font-size: 1rem; color: #111; }
+    .empty-val { color: #aaa; font-style: italic; }
+    /* This hides the report preview area while you are in the editor */
+    #reportContainer { display: none; }
+
+    /* This ensures it stays hidden on screen, even if other styles try to show it */
+    .report-only { display: none; }
+
+    /* ============================================================
+       8. PRINT ENGINE (PDF GENERATION)
+       Everything inside here only happens when you hit print!
+       ============================================================ */
+    @media print {
+        @page {
+            size: landscape;
+            margin: 0.4in; 
+        }
+
+        /* Reset layout for paper */
+        body { background: white; padding: 0; }
+        .box { box-shadow: none; padding: 0; margin: 0; max-width: 100%; }
+
+        /* Hide UI clutter */
+        .nav, .footer, .add-row-btn, button, .instruction-text, .remove-btn { 
+            display: none !important; 
+        }
+
+        /* Force System Headers to look professional */
+        .system-header, .report-system-header {
+            background: #eee !important;
+            color: black !important;
+            border-bottom: 2px solid #333 !important;
+            padding: 5px !important;
+            page-break-after: avoid;
+        }
+
+        /* THE TABLE FIX: Override min-width and force shrink */
+        .table-container { 
+            overflow: visible !important; 
+            margin: 10px 0 !important; 
+            border: none !important;
+        }
+
+        table { 
+            min-width: 0 !important; /* CRITICAL: Remove the 1000px rule */
+            width: 100% !important; 
+            table-layout: auto !important; 
+            font-size: 0.7rem !important; /* Smaller text for PDF */
+        }
+
+        th, td { 
+            padding: 3px 2px !important; 
+            word-wrap: break-word !important; 
+            border: 1px solid #ccc !important;
+        }
+
+        /* Hide the Delete/Del columns in the report */
+        @media print {
+            /* 1. Hide the last column (Delete) for ALL tables by default */
+            th:last-child, 
+            td:last-child { 
+                display: none !important; 
+            }
+
+            /* 2. EXCEPT for the Interior Conditions table (occTable), 
+                  where the last column is actually data (LPD) */
+            #occTable th:last-child, 
+            #occTable td:last-child { 
+                display: table-cell !important; 
+            }
+
+    /* 3. Just to be safe, hide any actual button elements anywhere in any table */
+    .table-container button, 
+    .remove-btn { 
+        display: none !important; 
+    }
+}
+
+        /* Ensure report values wrap nicely */
+        .report-val { word-wrap: break-word; }
+        
+        /* Prevent sections from splitting across pages awkwardly */
+        .system-section, tr { page-break-inside: avoid; }
+    }
+</style>
+</head>
+<body>
+
+<div class="box" id="mainContainer">
+    <h2>Current Facility Requirements (CFR) Generator</h2>
+
+    <div class="nav">
+        <button class="tab-btn active" id="b0" onclick="showPage(0)">1. Intro</button>
+        <button class="tab-btn" id="b1" onclick="showPage(1)">2. Facility Summary</button>
+        <button class="tab-btn" id="b2" onclick="showPage(2)">3. Goals & Objectives</button>
+        <button class="tab-btn" id="b3" onclick="showPage(3)">4. Installed Systems</button>
+        <button class="tab-btn" id="b4" onclick="showPage(4)">5. Occupant Requirements</button>
+        <button class="tab-btn" id="b5" onclick="showPage(5)">6. Maintenance Requirements</button>
+        <button class="tab-btn" id="b6" onclick="showPage(6)">7. Team & Success Criteria</button>
+    </div>
+
+    <div id="p0" class="page active">
+        <h3>Introductory Information</h3>
+        <div class="intro-box">
+            <p>The Existing Building Commissioning Process (EBCx) is a collaborative team effort beginning with collection of information from the project Owner, their staff, internal or external operations and maintenance members, and various occupants. The <strong>Current Facility Requirements (CFR)</strong> is a written document that details the current functional requirements of an existing facility and the expectations for how it should be used and operated, including goals, measurable performance criteria, cost considerations, benchmarks, success criteria, and supporting information to meet the requirements of occupants, users, and Owners of the facility (per ANSI/ASHRAE Standard 230-2022 Commissioning Process for Existing Buildings and Systems). If an Owner's Project Requirements (OPR) exists from original construction, it is renamed as a CFR and is used over the life of the building to document the Owners’ objectives and criteria as mission and facility usage changes.</p>
+            <p>TThe CFR provides a snapshot at the beginning of the EBCx that defines the building attributes needed to support the mission of the current building occupants and the Owner’s goals and objectives for the facility. The CFR provides the basis for evaluation of existing buildings and systems against the current needs to support the occupants’ missions and the Owners’ vision for the facility. The CFR provides the road map for the EBCx effort that the commissioning team will follow during the Assessment, Investigation, Implementation, and Hand-Off Phases of EBCx. EBCx evaluates the existing building/facility against the criteria, goals, and objectives established in the CFR. The Owner then selects repairs, in-kind replacements, and adjustments to the systems to be implemented within the facilities’ operations and maintenance (O&M) budget to endeavor bringing the building/facility and its systems in compliance with the CFR.</p>
+        </div>
+    </div>
+
+    <div id="p1" class="page">
+        <h3>Facility Summary</h3>
+        <div class="form-grid">
+            <div class="field full-width"><label>Facility Name</label><input type="text" id="facilityName"></div>
+            <div class="field"><label>Facility #</label><input type="number"placeholder="(if relevant)"></div>
+            <div class="field"><label>Address</label><input type="text"></div>
+            <div class="field"><label>Year Constructed</label><input type="date"></div>
+            <div class="field"><label>Last Renovation</label><input type="date"></div>
+            <div class="field"><label>Date of Cx or last RCx</label><input type="date"></div>
+            <div class="field"><label>Total Number of Floors (Conditioned)</label><input type="number"></div>
+            <div class="field"><label>Total SF (Conditioned)</label><input type="number"></div>
+            <div class="field"><label>Total SF (Unconditioned)</label><input type="number"></div>
+            <div class="field"><label>Total Num of Occupants</label><input type="number"></div>
+            <div class="field"><label>Occupied Hours (Start)</label><input type="time"></div>
+            <div class="field"><label>Occupied Hours (End)</label><input type="time"></div>
+            <div class="field full-width"><label>Utility Providers</label><input type="text"placeholder="Electric utility, gas utility, and/or any other"></div>
+            <div class="field full-width"><label>Rate Schedules</label><input type="text"></div>
+            <div class="field full-width"><label>Usage Type</label><input type="text" placeholder="e.g. Office, Lab, School, etc."></div>
+        </div>
+    </div>
+
+    <div id="p2" class="page">
+        <h3>Owners’ Goals and Objectives</h3>
+        <div class="intro-box">
+            <p>This section describes the Owner’s goals for the building and for the EBCx process and outcomes, identifying regulatory requirements, investment criteria, defined EBCx outcomes, documentation and M&V requirements, and more. Completing this section may involve interviews and surveys, as well as a CFR workshop with relevant stakeholders to identify consensus priorities and objectives. Consider the following for Goals and Objectives (from the Building Commissioning Association’s Best Practices):</p>
+            <ul style="padding-left: 20px;">
+                <li>Address known issues to correct or enhance safety and preventive maintenance.</li>
+                <li>Reduce energy use and demand.</li>
+                </li>Leverage utility incentive programs.</li>
+                <li>Comply with requirements (company mandates, regulations, codes, lease agreements, rating systems).</li>
+                <li>Improve building health and systems performance/control.</li>
+                <li>Resolve failures in building systems.</li>
+            </ul>
+        </div>
+        <div class="form-grid">
+            <div class="field full-width"><label>Regulatory and jurisdictional requirements</label><textarea></textarea></div>
+            <div class="field full-width"><label>Criteria for investing in building improvements/modifications (ROI, payback criteria)</label><textarea></textarea></div>
+            <div class="field full-width"><label>Defined outcome of the EBCx</label><textarea></textarea></div>
+            <div class="field full-width"><label>Level of facility condition assessment</label><textarea></textarea></div>
+            <div class="field full-width"><label>Sustainability goals</label><textarea></textarea></div>
+            <div class="field full-width"><label>Training objectives for occupants and O&M staff</label><textarea></textarea></div>
+            <div class="field full-width"><label>Documentation requirements (as-built, updated SoO)</label><textarea></textarea></div>
+            <div class="field full-width"><label>Benchmarking procedures to measure achievement of goals</label><textarea></textarea></div>
+            <div class="field full-width"><label>O&M planning and execution requirements</label><textarea></textarea></div>
+            <div class="field full-width"><label>Sampling procedures for reviews and testing</label><textarea></textarea></div>
+            <div class="field full-width"><label>Measurement and verification (M&V) approaches</label><textarea></textarea></div>
+            <div class="field full-width"><label>Requirements and procedures for approval and updating of documents and plans</label><textarea></textarea></div>
+            <div class="field full-width"><label>EBCx project deliverables and schedule</label><textarea></textarea></div>
+            <div class="field full-width"><label>Ongoing commissioning plans and requirements</label><textarea></textarea></div>
+        </div>
+    </div>
+
+    <div id="p3" class="page">
+        <h3>Installed Systems</h3>
+        <div class="system-section"><div class="system-header">Envelope</div>
+            <div class="form-grid">
+                <div class="field"><label>Roof Type</label><select><option value="">--Select--</option><option>Flat (< 2:12)</option><option>Low Slope (2:12–4:12)</option><option>Medium Slope (4:12–7:12)</option><option>Steep Slope (> 7:12)</option><option>Curved</option><option>Sawtooth</option><option>Other</option></select></div>
+                <div class="field"><label>Roof Material</label><select><option value="">--Select--</option><option>EPDM</option><option>TPO</option><option>PVC</option><option>Modified Bitumen</option><option>BUR</option><option>Metal</option><option>Asphalt Shingles</option><option>BUR</option><option>Tile</option><option>Green Roof Membrane<option>Other</option></option></select></div>
+                <div class="field"><label>Roof R-Value</label><input type="number"></div>
+                <div class="field"><label>Wall Type</label><select><option value="">--Select--</option><option>CMU</option><option>Steel Stud + Gypsum</option><option>Wood Frame</option><option>Tilt-Up Concrete</option><option>Brick Veneer</option><option>EIFS / Stucco</option><option>Precast Concrete</option><option>ICF</option><option>Curtain Wall</option><option>Other</option></select></div>
+                <div class="field"><label>Wall R-Value</label><input type="number"></div>
+                <div class="field"><label>Window Panes</label><select><option value="">--Select--</option><option>Single</option><option>Double</option><option>Triple</option></select></div>
+                <div class="field"><label>Window Frame Material</label><select><option value="">--Select--</option><option>Aluminum</option><option>Thermally Broken Aluminum</option><option>Vinyl/uPVC</option><option>Fiberglass</option><option>Wood</option><option>Composite</option><option>Steel</option><option>Other</option></select></div>
+                <div class="field"><label>SHGC Value</label><input type="number"></div>
+                <div class="field"><label>Glazing Area (%)</label><input type="number"></div>
+            </div>
+        </div>
+        <div class="system-section"><div class="system-header">Ventilation</div>
+            <div class="form-grid">
+                <div class="field"><label>Plant Type</label><select><option value="">--Select--</option><option>100% OA / Exhaust</option><option>VAV with Reheat</option><option>CAV</option><option>DOAS + Fan Coil</option><option>ERV/HRV</option><option>Chilled Beam + DOAS</option><option>Natural Ventilation</option><option>Mixed Mode</option><option>Displacement Ventilation</option><option>Other</option><option>None</option></select></div>
+                <div class="field full-width">
+                    <label>Terminal Equipment (Select all that apply)</label>
+                    <div class="checkbox-group">
+                        <label class="checkbox-item"><input type="checkbox" name="term" value="VAV Box"> VAV Box</label>
+                        <label class="checkbox-item"><input type="checkbox" name="term" value="Fan Coil Unit"> Fan Coil Unit</label>
+                        <label class="checkbox-item"><input type="checkbox" name="term" value="Induction Unit"> Induction Unit</label>
+                        <label class="checkbox-item"><input type="checkbox" name="term" value="Chilled Beam"> Chilled Beam</label>
+                        <label class="checkbox-item"><input type="checkbox" name="term" value="Radiant Panel"> Radiant Panel</label>
+                        <label class="checkbox-item"><input type="checkbox" name="term" value="Ductless Mini"> Ductless Mini</label>
+                        <label class="checkbox-item"><input type="checkbox" name="term" value="Baseboard"> Baseboard</label>
+                        <label class="checkbox-item"><input type="checkbox" name="term" value="Convector"> Convector</label>
+                        
+                        <div style="display:flex; align-items:center; gap:10px; grid-column: span 2;">
+                            <label class="checkbox-item" style="margin:0; white-space:nowrap;">
+                                <input type="checkbox" name="term" value="Other" id="otherTermCheck" onchange="toggleOtherTerm()">
+                                Other:
+                            </label>
+                            <input type="text" id="otherTermText" placeholder="e.g. Unit Heater" 
+                                   disabled 
+                                   style="font-size: 0.8rem; padding: 6px; border: 1px solid #ddd; border-radius: 3px; flex-grow:1;">
+                        </div>
+                    </div>
+                </div>
+                <div class="field"><label>Outside Air Control</label><input type="text"></div>
+            </div>
+        </div>
+        <div class="system-section"><div class="system-header">Heating & Cooling Plants</div>
+            <div class="form-grid">
+                <div class="field"><label>Heating Plant</label><select><option value="">--Select--</option><option>Gas-Fired Boiler</option><option>Electric Boiler</option><option>Split Heat Pump</option><option>RTU Heat Pump</option><option>District Steam</option><option>Condensing Boiler</option><option>Biomass Boiler</option><option>Solar Therm + Aux</option><option>Geotherm</option><option>Gas Fired RTU</option><option>Other</option><option>None</option></select></div>
+                <div class="field"><label>Cooling Plant</label><select><option value="">--Select--</option><option>Air-Cooled Chiller</option><option>Water-Cooled Chiller</option><option>DX Packaged RTU</option><option>VRF / VRV System</option><option>District Chilled Water</option><option>Absorption Chiller</option><option>Evap Cooler</option><option>Other</option><option>None</option></select></div>
+            
+                <div class="field full-width">
+                <label>Special Sequences (Select all that apply)</label>
+                    <div class="checkbox-group">
+                        <label class="checkbox-item"><input type="checkbox" name="seq" value="DCV"> DCV</label>
+                        <label class="checkbox-item"><input type="checkbox" name="seq" value="Economizer Cycle"> Economizer Cycle</label>
+                        <label class="checkbox-item"><input type="checkbox" name="seq" value="Morning Warmup / Precool"> Morning Warmup / Precool</label>
+                        <label class="checkbox-item"><input type="checkbox" name="seq" value="Night Setback"> Night Setback</label>
+                        <label class="checkbox-item"><input type="checkbox" name="seq" value="Opt Start/Stop"> Opt Start/Stop</label>
+                        <label class="checkbox-item"><input type="checkbox" name="seq" value="Unocc Mode"> Unocc Mode</label>
+                        <label class="checkbox-item"><input type="checkbox" name="seq" value="SAT Reset"> SAT Reset</label>
+                        <label class="checkbox-item"><input type="checkbox" name="seq" value="Stat Pressure Reset"> Stat Pressure Reset</label>
+                        <label class="checkbox-item"><input type="checkbox" name="seq" value="HW Reset"> HW Reset</label>
+                        <label class="checkbox-item"><input type="checkbox" name="seq" value="ChW Reset"> ChW Reset</label>
+                        <label class="checkbox-item"><input type="checkbox" name="seq" value="MAT Reset"> MAT Reset</label>
+                        <label class="checkbox-item"><input type="checkbox" name="seq" value="Thermal Store"> Thermal Store</label>
+                        <label class="checkbox-item"><input type="checkbox" name="seq" value="Heat Recovery"> Heat Recovery</label>
+                        <label class="checkbox-item"><input type="checkbox" name="seq" value="Demand Limiting"> Demand Limiting</label>
+                        <label class="checkbox-item"><input type="checkbox" name="seq" value="Load Shedding"> Load Shedding</label>
+                        <label class="checkbox-item"><input type="checkbox" name="seq" value="FDD"> FDD</label>
+                        <label class="checkbox-item"><input type="checkbox" name="seq" value="Predictive Control, ML"> Predictive Control, ML</label>
+                            <div style="display:flex; align-items:center; gap:10px; padding: 5px 0;">
+                                <label class="checkbox-item" style="margin:0; white-space:nowrap;"><input type="checkbox" name="seq" value="Other" id="otherSeqCheck" onchange="toggleOtherText()"> Other: </label>
+                                <input type="text" id="otherSeqText" placeholder="Type custom sequence(s) here..." 
+                               disabled 
+                               style="font-size: 0.8rem; padding: 6px; border: 1px solid #ddd; border-radius: 3px; flex-grow:1; box-sizing: border-box;">
+                            </div>
+                           
+                                <script>
+                                    function toggleOtherText() {
+                                        // Get the checkbox state
+                                        const isChecked = document.getElementById('otherSeqCheck').checked;
+                                        const otherTextInput = document.getElementById('otherSeqText');
+                                        
+                                        // If checked, ENABLE the input. If unchecked, DISABLE it.
+                                        otherTextInput.disabled = !isChecked;
+                                        
+                                        // Optional Bonus: Clear the text box if it's unchecked
+                                        if (!isChecked) {
+                                            otherTextInput.value = '';
+                                        }
+                                    }
+                                    function toggleOtherTerm() {
+                                        const isChecked = document.getElementById('otherTermCheck').checked;
+                                        const otherInput = document.getElementById('otherTermText');
+                                        otherInput.disabled = !isChecked;
+                                        if (!isChecked) {
+                                            otherInput.value = '';
+                                        } else {
+                                            otherInput.focus();
+                                        }
+                                    }
+                                </script>
+                    </div>
+                </div>
+                <div class="field full-width"><label>Plant Notes</label><textarea></textarea></div>
+            </div>
+        </div>
+        <div class="system-section"><div class="system-header">Domestic Hot Water</div>
+            <div class="form-grid">
+                <div class="field"><label>DHW Type</label><select><option value="">--Select--</option><option>Gas-Fired Storage</option><option>Tankless Gas</option><option>Electric Resistance</option><option>Heat Pump Water Heater</option><option>Solar Thermal</option><option>District</option><option>Other</option><option>None</option></select></div>
+                <div class="field"><label>Aux Equipment</label><input type="text"></div>
+                <div class="field"><label>Delivered Temp (F)</label><input type="text"></div>
+                <div class="field"><label>Flow Rate (gpm)</label><input type="text"></div>
+                <div class="field"><label>Storage Volume</label><input type="text"></div>
+                <div class="field full-width"><label>DHW System Notes</label><textarea></textarea></div>
+            </div>
+        </div>
+        <div class="system-section"><div class="system-header">Building Automation System (BAS)</div>
+            <div class="form-grid">
+                <div class="field"><label>BAS Type</label><select><option value="">--Select--</option><option>BACnet</option><option>LonWorks</option><option>Modbus</option><option>KNX</option><option>Electric (no BMS)</option><option>Proprietary</option><option>Other</option></select></div>
+                <div class="field"><label>Lighting Control Integration</label><select><option value="">--Select--</option><option>Yes</option><option>No</option><option>Partial</option></select></div>
+                <div class="field"><label>Estimated DDC Points</label><input type="text"></div>
+                <div class="field"><label>POC Device (Make/Model)</label><input type="text"></div>
+                <div class="field full-width"><label>Trending and Alarms</label><textarea placeholder="e.g. equipment for which data trended and stored, alarms monitored on BMS"></textarea></div>
+                <div class="field full-width"><label>System Notes and Specific UMCS Requirements</label><textarea></textarea></div>
+            </div>
+        </div>
+        <div class="system-section"><div class="system-header">Onsite Gen & Storage</div>
+            <div class="form-grid">
+                <div class="field"><label>PV Status</label><select><option value="">--Select--</option><option>None</option><option>Rooftop</option><option>Ground-Mount</option><option>Carport</option></select></div>
+                <div class="field"><label>Cogen Source</label><select><option value="">--Select--</option><option>None</option><option>Fuel Cell</option><option>Microturbine</option><option>Natural Gas Engine</option></select></div>
+                <div class="field"><label>Battery Storage</label><select><option value="">--Select--</option><option>No</option><option>Yes</option></select></div>
+                <div class="field full-width"><label>Additional Systems Notes</label><textarea></textarea></div>
+            </div>
+        </div>
+        <div class="system-section">
+            <div class="system-header">Preferred Vendors & Manufacturers</div>
+            <div class="table-container">
+                <table id="vendorTable">
+                    <thead>
+                        <tr>
+                            <th>Vendor / Manufacturer</th>
+                            <th>System / Equipment</th>
+                            <th>Model / Series</th>
+                            <th>Contact Info</th>
+                            <th>Del</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vendorBody">
+                        <tr>
+                            <td><input type="text" class="table-input" placeholder="e.g. Siemens or Belimo"></td>
+                            <td><input type="text" class="table-input" placeholder="e.g. BAS Controls, Chiller"></td>
+                            <td><input type="text" class="table-input" placeholder="e.g. OpenBlue, NAE-55"></td>
+                            <td><input type="text" class="table-input" placeholder="Name, Email, or Phone"></td>
+                            <td><button onclick="removeRow(this)" style="color:red; border:none; background:none; cursor:pointer;">×</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <button class="add-row-btn" onclick="addRow('vendorBody')">+ Add Vendor Row</button>
+        </div>
+        
+    </div>
+
+    <div id="p4" class="page">
+        <h3>User/Occupant Requirements</h3>
+        <div class="intro-box">This section defines the buildings’ users’ requirements for the various spaces, including common areas and tenant spaces. Filling this section out may require occupant surveys and feedback.</div>
+        <div class="system-section">
+            <div class="system-header">Interior Conditions per Space</div>
+            <div class="table-container">
+                <table id="occTable">
+                    <thead>
+                        <tr><th rowspan="2">Space Type (if common) or Tenant</th><th rowspan="2">Floor #</th><th rowspan="2">AHU #</th><th colspan="2">Occ Hours</th><th colspan="2">Occ Setpoints (°F)</th><th colspan="2">Setbacks (°F)</th><th rowspan="2">RH %</th><th rowspan="2">OA %</th><th colspan="4">Lighting</th><th rowspan="2">Del Row</th></tr>
+                        <tr><th>Start</th><th>Stop</th><th>Hi</th><th>Lo</th><th>Hi</th><th>Lo</th><th>Tech</th><th>foot-candles</th><th>Ctrl</th><th>LPD</th></tr>
+                    </thead>
+                    <tbody id="occBody">
+                        <tr><td><input type="text" class="table-input"></td><td><input type="text" class="table-input" style="width:40px"></td><td><input type="text" class="table-input" style="width:60px"></td><td><input type="time" class="table-input"></td><td><input type="time" class="table-input"></td><td><input type="number" class="table-input" style="width:45px"></td><td><input type="number" class="table-input" style="width:45px"></td><td><input type="number" class="table-input" style="width:45px"></td><td><input type="number" class="table-input" style="width:45px"></td><td><input type="text" class="table-input" style="width:45px"></td><td><input type="text" class="table-input" style="width:60px"></td><td><select class="table-input"><option value="">--</option><option>LED</option><option>FL T12</option><option>FL T8</option><option>FL T5</option></select></td><td><input type="number" class="table-input" style="width:45px"></td><td><select class="table-input"><option value="">--</option><option>Manual</option><option>Sched Only</option><option>Occ Only</option><option>Occ + Sched</option><option>Occ + Day</option><option>Occ + Sched + Day</option></select></td><td><input type="number" class="table-input" style="width:45px"></td><td><button onclick="removeRow(this)" style="color:red; border:none; background:none; cursor:pointer;">×</button></td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <button class="add-row-btn" onclick="addRow('occBody')">+ Add Space Requirement Row</button>
+        </div>
+    </div>
+
+    <div id="p5" class="page">
+        <h3>Maintenance Requirements</h3>
+        <div class="intro-box">This section defines maintenance requirements and goals. Customize requirements based on applicability to the property. For each system or piece of equipment, include any maintenance programs that currently exist and add any new requirements.</div>
+        <div class="system-section">
+            <div class="system-header">System Maintenance Matrix</div>
+            <div class="table-container">
+                <table id="maintTable">
+                    <thead>
+                        <tr><th style="width:200px">Category</th><th style="width:150px">Equipment Name</th><th style="width:400px">Existing Maintenance, Tuning, and Repair Schedules</th><th>New Requirements</th><th style="width:50px">Del Row</th></tr>
+                    </thead>
+                    <tbody id="maintBody">
+                        <tr>
+                            <td><select class="table-input"><option value="">--</option><option>Boilers</option><option>Chillers</option><option>Cooling Towers</option><option>Pumps/VFDs</option><option>Fans/VFDs</option><option>Filters</option><option>BMS</option><option>Lighting</option><option>Elevator</option><option>Other</option></select></td>
+                            <td><input type="text" class="table-input"></td>
+                            <td><textarea class="table-input"></textarea></td>
+                            <td><textarea class="table-input"></textarea></td>
+                            <td><button onclick="removeRow(this)" style="color:red; border:none; background:none; cursor:pointer;">×</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <button class="add-row-btn" onclick="addRow('maintBody')">+ Add Maintenance Row</button>
+        </div>
+    </div>
+
+    <div id="p6" class="page">
+        <h3>Project Team & Success Criteria</h3>
+        <div class="intro-box">This section identifies project stakeholders and establishes measurable metrics used to define success.</div>
+        
+        <div class="system-section">
+            <div class="system-header">Measurable Success Criteria</div>
+            <div class="table-container">
+                <table id="successTable">
+                    <thead>
+                        <tr><th>Metric Category</th><th>Current Baseline</th><th>Target Goal</th><th>Verification Method</th><th style="width:50px">Del Row</th></tr>
+                    </thead>
+                    <tbody id="successBody">
+                        <tr>
+                            <td><select class="table-input"><option value="">--</option><option>EUI (Energy Use Intensity)</option><option>Peak Demand</option><option>Water Consumption</option><option>Comfort Complaints</option><option>System Uptime</option><option>Other</option></select></td>
+                            <td><input type="text" class="table-input" placeholder="e.g. 85 kBtu/sf"></td>
+                            <td><input type="text" class="table-input" placeholder="e.g. 70 kBtu/sf"></td>
+                            <td><input type="text" class="table-input" placeholder="e.g. Utility Bills"></td>
+                            <td><button onclick="removeRow(this)" style="color:red; border:none; background:none; cursor:pointer;">×</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <button class="add-row-btn" onclick="addRow('successBody')">+ Add Metric Row</button>
+        </div>
+
+        <div class="system-section">
+            <div class="system-header">Project Team Roles</div>
+            <div class="table-container">
+                <table id="teamTable">
+                    <thead>
+                        <tr><th>Role</th><th>Name</th><th>Company</th><th>Contact Info</th><th style="width:50px">Del Row</th></tr>
+                    </thead>
+                    <tbody id="teamBody">
+                        <tr>
+                            <td><select class="table-input"><option value="">--</option><option>Owner Rep</option><option>Cx Provider (CxP)</option><option>Facility Manager</option><option>O&M Lead</option><option>Mechanical Contractor</option><option>Controls Contractor</option><option>Other</option></select></td>
+                            <td><input type="text" class="table-input"></td>
+                            <td><input type="text" class="table-input"></td>
+                            <td><input type="text" class="table-input"></td>
+                            <td><button onclick="removeRow(this)" style="color:red; border:none; background:none; cursor:pointer;">×</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <button class="add-row-btn" onclick="addRow('teamBody')">+ Add Team Member</button>
+        </div>
+
+        <div class="system-section">
+            <div class="system-header">Implementation Constraints</div>
+            <div class="form-grid">
+                <div class="field full-width"><label>Operational Constraints (e.g., Testing windows, critical loads)</label><textarea></textarea></div>
+                <div class="field full-width"><label>Budgetary Considerations (e.g., Simple payback limits, capital caps)</label><textarea></textarea></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <button class="btn btn-back" id="prevBtn" onclick="changePage(-1)" disabled>Back</button>
+        <button class="btn btn-next" id="nextBtn" onclick="changePage(1)">Next</button>
+    </div>
+</div>
+
+<div id="reportContainer" class="box report-only">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 4px solid var(--primary); margin-bottom:20px;">
+        <h1>Current Facility Requirements (CFR)</h1>
+        <div style="display:flex; gap:10px;">
+            <button onclick="submitCfrToGoogleForm()" class="btn btn-next" id="saveGoogleBtn">Save Response</button>
+            <button onclick="window.print()" class="btn btn-next">Print to PDF</button>
+        </div>
+    </div>
+    <div id="reportContent"></div>
+    <button onclick="editReport()" class="btn btn-back" style="margin-top:20px;">Back to Editor</button>
+</div>
+
+<script>
+    /* ============================================================
+       GOOGLE FORM STORAGE
+       Create two Google Form paragraph/short-answer questions:
+       1. Facility Name
+       2. CFR JSON
+
+       Replace the three placeholders below with the real values
+       from your Google Form pre-filled link.
+       ============================================================ */
+    const FORM_ACTION = 'https://docs.google.com/forms/d/e/1FAIpQLSevE0_F9hfk65xwhPELPH_Jcn_368Oq50HmuMKmH5sReA9vLg/formResponse';
+    const ENTRY_FACILITY_NAME = 'entry.1694340497';
+    const ENTRY_CFR_JSON = 'entry.1556566253';
+
+    let cfrAlreadySubmitted = false;
+
+    function toggleOtherText() {
+    const isChecked = document.getElementById('otherSeqCheck').checked;
+    const otherTextInput = document.getElementById('otherSeqText');
+    
+    otherTextInput.disabled = !isChecked;
+    
+    if (!isChecked) {
+        otherTextInput.value = '';
+    } else {
+        otherTextInput.focus(); // Good UX: puts the cursor in the box immediately
+    }
+}
+    var current = 0;
+    var pages = [document.getElementById('p0'), document.getElementById('p1'), document.getElementById('p2'), document.getElementById('p3'), document.getElementById('p4'), document.getElementById('p5'), document.getElementById('p6')];
+    var btns = [document.getElementById('b0'), document.getElementById('b1'), document.getElementById('b2'), document.getElementById('b3'), document.getElementById('b4'), document.getElementById('b5'), document.getElementById('b6')];
+
+    function showPage(index) {
+        if (index < 0 || index >= pages.length) return;
+        pages[current].classList.remove('active');
+        btns[current].classList.remove('active');
+        current = index;
+        pages[current].classList.add('active');
+        btns[current].classList.add('active');
+        document.getElementById('prevBtn').disabled = (current === 0);
+        document.getElementById('nextBtn').innerText = (current === pages.length - 1) ? "Generate CFR Report" : "Next";
+        window.scrollTo(0,0);
+    }
+
+    function changePage(step) { 
+        if (current === pages.length - 1 && step === 1) {
+            generateReport();
+        } else {
+            showPage(current + step); 
+        }
+    }
+
+    function addRow(bodyId) {
+        var tbody = document.getElementById(bodyId);
+        var newRow = tbody.rows[0].cloneNode(true);
+        var inputs = newRow.querySelectorAll('input, textarea, select');
+        for(var i=0; i<inputs.length; i++) inputs[i].value = '';
+        tbody.appendChild(newRow);
+    }
+
+    function removeRow(btn) {
+        var row = btn.parentNode.parentNode;
+        var tbody = row.parentNode;
+        if (tbody.rows.length > 1) tbody.removeChild(row);
+    }
+
+    function generateReport() {
+        const reportArea = document.getElementById('reportContent');
+        reportArea.innerHTML = ''; 
+        
+        // Loop through all pages to grab labels and values
+        pages.forEach((page, index) => {
+            if (index === 0) return; // Skip intro text page
+            
+            const sectionTitle = document.querySelector(`#b${index}`).innerText;
+            let sectionHtml = `<h3>${sectionTitle}</h3>`;
+            
+            // NEW: Select everything we care about in the order it appears
+            const contentElements = page.querySelectorAll('.system-header, .field, table');
+            
+            // We'll wrap fields in a grid, but close it if a header or table breaks the flow
+            let inGrid = false;
+
+            contentElements.forEach(el => {
+                // 1. HANDLE SYSTEM HEADERS
+                if (el.classList.contains('system-header')) {
+                    if (inGrid) { sectionHtml += `</div>`; inGrid = false; }
+                    sectionHtml += `<h4 class="report-system-header" style="background:#f4f4f4; padding:8px; margin-top:20px; border-bottom:2px solid #333;">${el.innerText}</h4>`;
+                }
+                
+                // 2. HANDLE FIELDS
+                else if (el.classList.contains('field')) {
+                    if (!inGrid) { sectionHtml += `<div class="form-grid">`; inGrid = true; }
+                    
+                    const label = el.querySelector('label').innerText;
+                    const allCheckboxes = el.querySelectorAll('input[type="checkbox"]');
+                    const checkedBoxes = el.querySelectorAll('input[type="checkbox"]:checked');
+                    const input = el.querySelector('input:not([type="checkbox"]), select, textarea');
+                    let val = "";
+
+                    if (allCheckboxes.length > 0) {
+                        val = Array.from(checkedBoxes).map(cb => {
+                            if (cb.value === "Other") {
+                                const otherText = el.querySelector('input[type="text"]');
+                                return (otherText && otherText.value) ? `Other: ${otherText.value}` : "Other";
+                            }
+                            return cb.value;
+                        }).join(', ');
+                    } else if (input) {
+                        val = input.value;
+                    }
+
+                    if (!val || val.trim() === "") {
+                        val = '<span class="empty-val">None provided</span>';
+                    }
+
+                    sectionHtml += `
+                        <div class="report-field ${el.classList.contains('full-width') ? 'full-width' : ''}">
+                            <div class="report-label">${label}</div>
+                            <div class="report-val">${val}</div>
+                        </div>`;
+                }
+
+                // 3. HANDLE TABLES
+                else if (el.tagName === 'TABLE') {
+                    if (inGrid) { sectionHtml += `</div>`; inGrid = false; }
+                    
+                    // Inside the Handle Tables (el.tagName === 'TABLE') block:
+                    // Inside the Handle Tables (el.tagName === 'TABLE') block:
+                    const clone = el.cloneNode(true);
+
+                    // We need to find the ORIGINAL inputs to get their current "live" values
+                    const originalInputs = el.querySelectorAll('input, select, textarea');
+                    const clonedInputs = clone.querySelectorAll('input, select, textarea');
+
+                    clonedInputs.forEach((clonedEl, i) => {
+                        const originalEl = originalInputs[i];
+                        const span = document.createElement('span');
+                        
+                        let displayValue = "";
+
+                        // Specific fix for Dropdowns (Select menus)
+                        if (originalEl.tagName === 'SELECT') {
+                            // Grab the text of the selected option (e.g., "LED") rather than the value
+                            displayValue = originalEl.options[originalEl.selectedIndex].text;
+                            
+                            // If they didn't pick anything (the "--" option), make it N/A
+                            if (displayValue.includes('--')) displayValue = "";
+                        } else {
+                            // Standard handling for text inputs and textareas
+                            displayValue = originalEl.value;
+                        }
+
+                        span.innerText = displayValue || "N/A";
+                        
+                        if (!displayValue) {
+                            span.className = "empty-val";
+                        } else {
+                            span.className = "report-table-text";
+                        }
+
+                        clonedEl.parentNode.replaceChild(span, clonedEl);
+                    });
+
+                    sectionHtml += `<div class="table-container">${clone.outerHTML}</div>`;
+                }
+            });
+
+            // Close grid if it was left open at the end of the page
+            if (inGrid) sectionHtml += `</div>`;
+
+            reportArea.innerHTML += sectionHtml;
+        });
+
+        document.getElementById('mainContainer').style.display = 'none';
+        document.getElementById('reportContainer').style.display = 'block';
+        window.scrollTo(0,0);
+    }
+
+
+    function getFieldValue(field) {
+        const checkboxes = field.querySelectorAll('input[type="checkbox"]');
+        if (checkboxes.length > 0) {
+            return Array.from(checkboxes)
+                .filter(cb => cb.checked)
+                .map(cb => {
+                    if (cb.value === 'Other') {
+                        const other = field.querySelector('input[type="text"]');
+                        return other && other.value ? `Other: ${other.value}` : 'Other';
+                    }
+                    return cb.value;
+                });
+        }
+
+        const input = field.querySelector('input:not([type="checkbox"]), select, textarea');
+        if (!input) return '';
+
+        if (input.tagName === 'SELECT') {
+            return input.selectedIndex >= 0 ? input.options[input.selectedIndex].text : '';
+        }
+        return input.value;
+    }
+
+    function tableToData(table) {
+        const headers = Array.from(table.querySelectorAll('thead th')).map(th =>
+            th.innerText.trim().replace(/\s+/g, ' ')
+        );
+
+        return Array.from(table.querySelectorAll('tbody tr')).map(row => {
+            const cells = Array.from(row.cells);
+            const values = [];
+
+            cells.forEach(cell => {
+                const control = cell.querySelector('input, select, textarea');
+                if (!control) return; // skips delete-button cells
+
+                let value = '';
+                if (control.tagName === 'SELECT') {
+                    value = control.selectedIndex >= 0
+                        ? control.options[control.selectedIndex].text
+                        : '';
+                    if (value === '--' || value === '--Select--') value = '';
+                } else {
+                    value = control.value;
+                }
+                values.push(value);
+            });
+
+            return values;
+        });
+    }
+
+    function collectCfrSubmission() {
+        const submission = {
+            submittedAt: new Date().toISOString(),
+            facilityName: document.getElementById('facilityName')?.value || '',
+            sections: {}
+        };
+
+        pages.forEach((page, index) => {
+            if (index === 0) return;
+
+            const sectionName = document.getElementById(`b${index}`).innerText
+                .replace(/^\d+\.\s*/, '')
+                .trim();
+
+            const section = {
+                fields: {},
+                systems: {},
+                tables: {}
+            };
+
+            let currentSystem = '';
+
+            page.querySelectorAll('.system-header, .field, table').forEach(el => {
+                if (el.classList.contains('system-header')) {
+                    currentSystem = el.innerText.trim();
+                    if (!section.systems[currentSystem]) {
+                        section.systems[currentSystem] = {};
+                    }
+                    return;
+                }
+
+                if (el.classList.contains('field')) {
+                    const label = el.querySelector('label')?.innerText.trim() || 'Unlabeled field';
+                    const value = getFieldValue(el);
+
+                    if (currentSystem) {
+                        section.systems[currentSystem][label] = value;
+                    } else {
+                        section.fields[label] = value;
+                    }
+                    return;
+                }
+
+                if (el.tagName === 'TABLE') {
+                    const precedingHeader = el.closest('.system-section')
+                        ?.querySelector('.system-header')
+                        ?.innerText.trim();
+
+                    const tableName = precedingHeader || el.id || 'Table';
+                    section.tables[tableName] = tableToData(el);
+                }
+            });
+
+            submission.sections[sectionName] = section;
+        });
+
+        return submission;
+    }
+
+    async function submitCfrToGoogleForm() {
+        const button = document.getElementById('saveGoogleBtn');
+
+        if (cfrAlreadySubmitted || button.disabled) {
+            return;
+        }
+
+        if (!FORM_ACTION || FORM_ACTION === 'YOUR_GOOGLE_FORM_ACTION_URL') {
+            alert('Google Form storage is not configured yet.');
+            return;
+        }
+
+        button.disabled = true;
+        button.innerText = 'Saving...';
+
+        const data = collectCfrSubmission();
+        const params = new URLSearchParams();
+
+        params.append(ENTRY_FACILITY_NAME, data.facilityName);
+        params.append(ENTRY_CFR_JSON, JSON.stringify(data));
+
+        try {
+            await fetch(FORM_ACTION, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: params.toString()
+            });
+
+            cfrAlreadySubmitted = true;
+            button.innerText = 'Saved ✓';
+            button.title = 'This CFR has already been submitted from this page.';
+
+            alert(
+                'The CFR response was sent to Google Forms. ' +
+                'The Save Response button is now disabled to prevent duplicates.'
+            );
+        } catch (error) {
+            console.error(error);
+
+            button.disabled = false;
+            button.innerText = 'Save Response';
+
+            alert(
+                'The browser could not send the response. ' +
+                'Check the Google Form URL, entry IDs, and sharing restrictions.'
+            );
+        }
+    }
+
+    function editReport() {
+        document.getElementById('mainContainer').style.display = 'block';
+        document.getElementById('reportContainer').style.display = 'none';
+    }
+</script>
+
+<!--
+============================================================
+GOOGLE FORM SETUP FOR CFR STORAGE
+============================================================
+1. Create a blank Google Form.
+2. Add two questions:
+   - Facility Name (Short answer)
+   - CFR JSON (Paragraph)
+3. Do not make either question required.
+4. Use "Get pre-filled link" and enter dummy values.
+5. Copy the entry IDs from the pre-filled URL.
+6. Replace:
+   FORM_ACTION
+   ENTRY_FACILITY_NAME
+   ENTRY_CFR_JSON
+7. The Save Response button appears after Generate CFR Report.
+8. Link the Google Form to a Google Sheet to store one row per CFR.
+============================================================
+-->
+
+</body>
+</html>
